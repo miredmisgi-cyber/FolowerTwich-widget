@@ -7,22 +7,28 @@
 <style>
   /* Прозрачный фон, чтобы поверх игры была видна только плашка */
   body { margin: 0; background: transparent; font-family: Arial, sans-serif; color: #f2f2e6; }
-  /* Плашка в стиле хаки с оранжевой полосой */
-  .box { display: inline-block; margin: 8px; padding: 10px 14px; background: rgba(62,70,40,.9);
-         border-left: 6px solid #ff8a00; border-radius: 6px; font-size: 20px; }
-  b { color: #ff8a00; }
+  /* Неоновый цвет: поменяйте здесь, если нужен другой */
+  :root { --neon: #39ff14; }
+  /* Рамка по размеру значков, всё в одну строку */
+  .box { display: inline-flex; gap: 14px; margin: 8px; padding: 6px 12px; background: rgba(0,0,0,.6);
+         border: 2px solid var(--neon); border-radius: 8px; font-size: 22px; line-height: 26px;
+         box-shadow: 0 0 8px var(--neon), inset 0 0 6px var(--neon); }
+  /* Цифры и значки светятся */
+  b { color: var(--neon); text-shadow: 0 0 6px var(--neon); }
+  svg { fill: var(--neon); filter: drop-shadow(0 0 4px var(--neon)); }
   /* Строка о входе и выходе из чата */
-  #event { font-size: 15px; margin-top: 6px; min-height: 18px; }
+  #event { font-size: 15px; margin: 0 8px; min-height: 18px; text-shadow: 0 0 3px #000; }
 </style>
 </head>
 <body>
 <div class="box">
   <!-- Значок человечка: фолловеры -->
-  <div><svg viewBox="0 0 24 24" width="22" height="22" style="vertical-align:-4px" fill="#f2f2e6"><circle cx="12" cy="7" r="5"/><path d="M2 23c0-6 4-9 10-9s10 3 10 9z"/></svg> <b id="followers">…</b></div>
+  <div><svg viewBox="0 0 24 24" width="22" height="22" style="vertical-align:-4px"><circle cx="12" cy="7" r="5"/><path d="M2 23c0-6 4-9 10-9s10 3 10 9z"/></svg> <b id="followers">…</b></div>
   <!-- Значок глаза: зрители -->
-  <div><svg viewBox="0 0 24 24" width="22" height="22" style="vertical-align:-4px" fill="#f2f2e6"><path fill-rule="evenodd" d="M1 12C4 6.5 8 4 12 4s8 2.500 11 8c-3 5.500-7 8-11 8s-8-2.500-11-8zm11-4.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9z"/><circle cx="12" cy="12" r="2"/></svg> <b id="viewers">…</b></div>
-  <div id="event"></div>
+  <div><svg viewBox="0 0 24 24" width="22" height="22" style="vertical-align:-4px"><path fill-rule="evenodd" d="M1 12C4 6.5 8 4 12 4s8 2.500 11 8c-3 5.500-7 8-11 8s-8-2.500-11-8zm11-4.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9z"/><circle cx="12" cy="12" r="2"/></svg> <b id="viewers">…</b></div>
 </div>
+<!-- Строка о входе и выходе вынесена из плашки, чтобы не растягивать её -->
+<div id="event"></div>
 <script>
 // Логин канала: по умолчанию nogame_nome, можно заменить через ?channel= в ссылке
 const channel = (new URLSearchParams(location.search).get('channel') || 'nogame_nome').trim().toLowerCase();
