@@ -17,8 +17,10 @@
 </head>
 <body>
 <div class="box">
-  <div>Фолловеры: <b id="followers">…</b></div>
-  <div>Зрители: <b id="viewers">…</b></div>
+  <!-- Значок человечка: фолловеры -->
+  <div><svg viewBox="0 0 24 24" width="22" height="22" style="vertical-align:-4px" fill="#f2f2e6"><circle cx="12" cy="7" r="5"/><path d="M2 23c0-6 4-9 10-9s10 3 10 9z"/></svg> <b id="followers">…</b></div>
+  <!-- Значок глаза: зрители -->
+  <div><svg viewBox="0 0 24 24" width="22" height="22" style="vertical-align:-4px" fill="#f2f2e6"><path fill-rule="evenodd" d="M1 12C4 6.5 8 4 12 4s8 2.500 11 8c-3 5.500-7 8-11 8s-8-2.500-11-8zm11-4.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9z"/><circle cx="12" cy="12" r="2"/></svg> <b id="viewers">…</b></div>
   <div id="event"></div>
 </div>
 <script>
@@ -32,7 +34,7 @@ async function update(endpoint, id) {
     const text = (await response.text()).trim();
     const el = document.getElementById(id);
     if (/^\d+$/.test(text)) el.textContent = text;          // пришло число
-    else if (text.includes('offline')) el.textContent = 'не в эфире'; // стрим выключен
+    else if (text.includes('offline')) el.textContent = '0';         // стрим выключен: показываем 0
   } catch (e) {
     // Нет связи: оставляем прошлое значение и пробуем в следующий раз
   }
