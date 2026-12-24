@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Спасибо за подписку</title>
+<style>
+  /* Шрифт в стиле баннера */
+  @import url('https://fonts.googleapis.com/css2?family=Rubik+Wet+Paint&display=swap');
+  /* Прозрачный фон */
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+  /* Неоновая надпись внизу, пока спрятана за краем */
+  #thanks { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center;
+            font: 32px 'Rubik Wet Paint', Arial, sans-serif; color: #fff; opacity: 0;
+            text-shadow: 0 0 6px #c31cff, 0 0 14px #c31cff, 0 0 22px #3a5bff; }
+  #thanks.show { animation: rise 6s ease forwards; }
+  /* Выезжает снизу вверх, держится и уезжает обратно */
+  @keyframes rise {
+    0% { opacity: 0; transform: translateY(150%); }
+    12%, 85% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(150%); }
+  }
+</style>
+</head>
+<body>
+<div id="thanks">Спасибо<br>за подписку!</div>
+<script>
+// Настройки из ссылки: ?test=1 для проверки, ?channel= для другого канала
+const params = new URLSearchParams(location.search);
+const channel = params.get('channel') || 'nogame_nome';
+
+// Сколько фолловеров было при прошлой проверке
+let last = null;
+
+// Показываем надпись (анимация запускается заново)
+function thank() {
+  const box = document.getElementById('thanks');
+  box.classList.remove('show');
+  void box.offsetWidth;
+  box.classList.add('show');
+}
+
+// Узнаём число фолловеров; если выросло, благодарим
+async function check() {
+  try {
+    const response = await fetch('https://decapi.me/twitch/followcount/' + encodeURIComponent(channel));
+    const text = (await response.text()).trim();
+    if (!/^\d+$/.test(text)) return; // пришла ошибка вместо числа
+    if (last !== null && Number(text) > last) thank();
+    last = Number(text);
+  } catch (e) {
+    // Нет связи: пробуем в следующий раз
+  }
+}
+
+check();
+setInterval(check, 30000); // проверка раз в 30 секунд
+
+// Проверка: надпись появляется каждые 8 секунд
+if (params.get('test')) {
+  thank();
+  setInterval(thank, 8000);
+}
+</script>
+</body>
+</html>
