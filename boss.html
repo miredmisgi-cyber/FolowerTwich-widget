@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Неоновый босс</title>
+<style>
+  /* Прозрачный фон и общий вид */
+  body { margin: 0; background: transparent; font-family: Arial, sans-serif; font-weight: bold; color: #fff; }
+  #game { position: relative; width: 180px; margin: 8px; text-align: center; text-shadow: 0 0 6px #c31cff; }
+  /* Полоса здоровья */
+  #bar { height: 10px; margin: 4px 0; border: 1px solid #c31cff; border-radius: 5px;
+         background: rgba(0,0,0,.6); box-shadow: 0 0 6px #c31cff; overflow: hidden; }
+  #fill { height: 100%; width: 100%; background: linear-gradient(90deg, #3a5bff, #ff2bd6); transition: width .3s; }
+  /* Робот светится неоном */
+  svg { width: 150px; fill: #14082e; stroke: #c31cff; stroke-width: 3; stroke-linejoin: round;
+        filter: drop-shadow(0 0 5px #c31cff); }
+  .eye { fill: #19e6ff; stroke: #19e6ff; }
+  /* Тряска при попадании и взрыв при победе */
+  .hit { animation: shake .4s; }
+  .dead { animation: boom 1s forwards; }
+  @keyframes shake { 25% { transform: translateX(-8px); } 50% { transform: translateX(8px); filter: brightness(2.5); } 75% { transform: translateX(-4px); } }
+  @keyframes boom { 40% { transform: scale(1.3); filter: brightness(3); } 100% { transform: scale(0); opacity: 0; } }
+  /* Всплывающая цифра урона */
+  .dmg { position: absolute; top: 70px; font-size: 26px; color: #ff2bd6; animation: up .8s forwards; }
+  @keyframes up { to { transform: translateY(-45px); opacity: 0; } }
+  #msg { font-size: 16px; min-height: 20px; }
+</style>
+</head>
+<body>
+<div id="game">
+  <!-- Подсказка, здоровье и полоса -->
+  <div>1 смс = 1 жизнь</div>
+  <div id="hp"></div>
+  <div id="bar"><div id="fill"></div></div>
+  <!-- Робот: антенна, голова, глаза, рот, тело, руки -->
+  <svg id="boss" viewBox="0 0 120 130">
+    <path d="M60 22V8"/><circle class="eye" cx="60" cy="7" r="4"/>
+    <path d="M32 22h56l8 14v26l-12 10H36L24 62V36z"/>
+    <path class="eye" d="M36 38l18 7v6l-18-4zM84 38l-18 7v6l18-4z"/>
+    <path d="M44 62l6-5 5 5 5-5 5 5 5-5 6 5"/>
+    <path d="M36 78h48l-6 40H42z"/><circle class="eye" cx="60" cy="94" r="7"/>
+    <path d="M32 80L12 88 8 112h16l4-18 8-3zM88 80l20 8 4 24H96l-4-18-8-3z"/>
+  </svg>
+  <div id="msg"></div>
+</div>
+<script>
+// Настройки
+const params = new URLSearchParams(location.search);
+const channel = params.get('channel') || 'nogame_nome';
+const MAX_HP = 30;          // жизни босса
+const COOLDOWN = 5000;      // один зритель бьёт не чаще раза в 5 секунд
+const RESPAWN = 60000;      // новый босс через минуту
+const BOTS = ['nightbot', 'streamelements', 'moobot', 'streamlabs', 'fossabot', 'wizebot'];
+const lastHit = {};         // когда каждый зритель бил в последний раз
+let hp = MAX_HP;
+
+// Восстанавливаем здоровье после перезапуска (если браузер это позволяет)
+try {
+  const saved = Number(localStorage.getItem('bossHp'));
+  if (saved > 0 && saved <= MAX_HP && !params.get('reset')) hp = saved;
+} catch (e) { /* память недоступна: начинаем с полного здоровья */ }
+
+const boss = document.getElementById('boss');
+const msg = document.getElementById('msg');
+
+// Обновляем цифры и полосу, сохраняем здоровье
+function draw() {
+  document.getElementById('hp').textContent = 'Жизни: ' + hp + ' / ' + MAX_HP;
+  document.getElementById('fill').style.width = (hp / MAX_HP * 100) + '%';
+  try { localStorage.setItem('bossHp', hp); } catch (e) { /* не сохранилось */ }
+}
+
+// Удар по боссу
+function hit() {
+  if (hp <= 0) return;                 // босс уже побеждён
+  hp -= 1;
+  draw();
+  // Тряска босса
+  boss.classList.remove('hit');
+  boss.getBoundingClientRect();        // перезапуск анимации
+  boss.classList.add('hit');
+  // Цифра урона
+  const d = document.createElement('div');
+  d.className = 'dmg';
+  d.textContent = '−1';
+  d.style.left = (30 + Math.random() * 100) + 'px';
+  document.getElementById('game').appendChild(d);
+  setTimeout(() => d.remove(), 800);
+  if (hp === 0) win();
+}
+
+// Победа: взрыв, надпись и новый босс через минуту
+function win() {
+  boss.classList.remove('hit');
+  boss.classList.add('dead');
+  msg.textContent = 'Босс побеждён!';
+  setTimeout(() => {
+    hp = MAX_HP;
+    boss.classList.remove('dead');
+    msg.textContent = '';
+    draw();
+  }, RESPAWN);
+}
+
+// Читаем чат Twitch анонимно, без пароля
+function connect() {
+  const ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
+  ws.onopen = () => {
+    ws.send('NICK justinfan' + Math.floor(Math.random() * 100000));
+    ws.send('JOIN #' + channel);
+  };
+  ws.onmessage = (event) => {
+    for (const line of event.data.split('\r\n')) {
+      // Отвечаем на проверку связи
+      if (line.startsWith('PING')) { ws.send('PONG :tmi.twitch.tv'); continue; }
+      // Обычное сообщение в чате
+      const m = line.match(/^:(\w+)!\S+ PRIVMSG #/);
+      if (!m || BOTS.includes(m[1])) continue;
+      if (Date.now() - (lastHit[m[1]] || 0) < COOLDOWN) continue; // защита от спама
+      lastHit[m[1]] = Date.now();
+      hit();
+    }
+  };
+  ws.onclose = () => setTimeout(connect, 5000); // переподключение
+}
+
+draw();
+// ?test=1 бьёт босса сам, без чата
+if (params.get('test')) setInterval(hit, 700);
+else connect();
+</script>
+</body>
+</html>
